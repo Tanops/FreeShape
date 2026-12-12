@@ -2014,6 +2014,7 @@ class MainWindow(QMainWindow):
         feat = ctx["feature"]
         if self.sketcher:
             self.sketcher._close_editor()
+            self.sketcher.drop_unused_line_start()          # (a line begun but not drawn: #116)
             feat["params"]["sketch"] = self.sketcher.sk.to_dict()
         if isinstance(self.dialog, SketchDialog):
             feat["name"] = self.dialog.title.text().strip() or feat["name"]
