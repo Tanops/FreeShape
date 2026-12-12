@@ -1,7 +1,12 @@
 # FreeShape revisions
 
 
-## Unreleased
+## 3.2.0
+
+**FreeShape 3.2: frames, and the community's first big round.** Structural frames after Onshape's (members along
+sketches and edges, trims, gussets, end caps and a cut list); tab groups; a toolbar you can lay out yourself; a
+preview slider in every feature; and in sketches, select first and then press the tool, as in Onshape. Most of it
+came from contributors: thanks to CebirSoftware, Tanops and otaolafranc.
 
 - **Frames** (PR #127 by CebirSoftware) — a *Frame* group in the Part Studio toolbar, after Onshape's frame tools. **Frame** sweeps a profile
   along sketch curves, edges, vertices and the edges of picked faces, parts and whole sketches: a library of standard
