@@ -899,6 +899,20 @@ class Sketcher:
             pk = None
         return ("model", pk) if pk is not None else None
 
+    def _other_hover(self, vp, x, y):
+        """With Select, what a click on something other than the sketch's own points and curves would pick (one of
+        its areas, a part's corner, edge or face), as the view's hover: it lights up yellow first, as the curves do
+        (#121)."""
+        target = self._other_pick(vp, x, y)
+        if target is None:
+            return None
+        kind, val = target
+        if kind == "area":
+            from .viewport import Pick
+            ri = self._area_index(vp, val)
+            return Pick("region", (self.fid, ri)) if ri is not None else None
+        return val
+
     def _toggle_other_pick(self, vp, target):
         kind, val = target
         if kind == "area":
@@ -1265,6 +1279,10 @@ class Sketcher:
             self.hover = self._id_of(self.hit(vp, x, y, kinds))
         else:
             self.hover = None
+        if self.tool == "select":
+            vp.hover = self._other_hover(vp, x, y) if self.hover is None else None
+        elif self.tool not in ("use_intersect", "dimension", "use"):
+            vp.hover = None                     # (left from Select)
         if self.tool == "use_intersect":
             vp.hover = vp.pick(x, y, kinds={"face"})
         if self.tool in ("dimension", "use"):
@@ -1356,8 +1374,9 @@ class Sketcher:
             self.delete_selection()
             return True
         if k == Qt.Key_Space and not e.modifiers():
-            self.selection = []                  # Space deselects everything
+            self.selection = []                  # Space deselects everything: the areas and part picks too (#121)
             self.cons_picks = []
+            self.clear_other_picks(vp)
             return True
         if e.modifiers() & Qt.ControlModifier:
             if k == Qt.Key_Z:
