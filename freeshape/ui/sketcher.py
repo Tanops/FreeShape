@@ -255,9 +255,34 @@ class Sketcher:
         self._rectangle_snap_cache = None
         # sketch patterns: "select" what to repeat, "place" the direction / centre, "second" direction
         self._pat = {"step": "select", "start": None}
+        # the Line tool's first click, until a segment is drawn from it: (its undo step, did it make the start point)
+        self._line_start = None
+
+    def drop_unused_line_start(self):
+        """A line begun (its first click) with no segment drawn from it: take that click back, so that cancelling a
+        line leaves nothing behind (#116): not the start point, nor what held it where it snapped (its constraints,
+        the copy of a part's edge it was put on)."""
+        if self._line_start is None:
+            return                              # (no line begun, or a segment has been drawn from its start)
+        pid = self.chain_anchor
+        step, made = self._line_start
+        self._reset_tool_state()
+        if self.undo_stack and self.undo_stack[-1] is step:
+            self.undo_stack.pop()               # nothing else has changed since the click: undo it (with no redo)
+            if not made:
+                return                          # (it began on a point that was there: the click changed nothing)
+            self.sk = Sketch.from_dict(step)
+        elif made and pid in self.sk.points and not any(pid in self.sk.entity_points(e) for e in self.sk.entities):
+            self.sk.delete([pid])               # (something else has changed since: just the point and what's on it)
+        else:
+            return
+        alive = set(self.sk.points) | set(self.sk.entities) | {c["id"] for c in self.sk.constraints}
+        self.selection = [i for i in self.selection if i in alive]
+        self.changed(True)
 
     def set_tool(self, tool):
         self._end_editor()
+        self.drop_unused_line_start()
         if tool == "use" and self.tool == "select" and self.use_picked():
             return                       # parts' edges / faces picked first: Use (U) projects them, as in Onshape (#121)
         if tool != "select":
@@ -1325,6 +1350,7 @@ class Sketcher:
                 self.edit_dimension(vp, c)
                 return
         if self.tool == "line":
+            self.drop_unused_line_start()
             self.chain_anchor = None
             self.temp = []
 
@@ -1343,6 +1369,7 @@ class Sketcher:
                 self._pat["step"] = "select"
             return
         if self.temp or self.chain_anchor is not None or self.dim_first or self.cons_picks:
+            self.drop_unused_line_start()
             self._reset_tool_state()
             self.selection = []
         elif had_editor:
@@ -1619,7 +1646,9 @@ class Sketcher:
         if t == "line":
             if self.chain_anchor is None:
                 self.push_undo()
+                step = self.undo_stack[-1]
                 self.chain_anchor = self._point_at(uv, snap, icons)
+                self._line_start = (step, self.chain_anchor not in step["points"])   # (a new point, or one snapped to)
                 self._pending_line_start_new = snap is None
                 self.temp = ["started"]
                 return True
@@ -1632,6 +1661,7 @@ class Sketcher:
             if a == b:
                 return True
             lid = sk.add_line(a, b, cons)
+            self._line_start = None             # (a segment drawn from it: the start is there to stay)
             if self.infer_tan and self.infer_tan in sk.entities:
                 sk.add_constraint("tangent", lid, self.infer_tan)
             if self.infer == "H":
