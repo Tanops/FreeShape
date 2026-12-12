@@ -82,6 +82,10 @@
   the areas, including any the line is a side of, are still the profile; with sketch curves picked that join end
   to end, Sweep from the sketch takes them as the path. Anything else picked (two lines, a circle, curves that don't
   join) leaves the axis or path for you to pick, as before. Thanks to otaolafranc for the suggestion.
+- **A line begun and cancelled leaves nothing behind** (#116, PR #133 by Tanops) — with the Line tool, the first
+  click's point stayed in the sketch if the line was then cancelled, with whatever held it where it snapped (a
+  constraint on a curve or a part's edge). Now Esc, another tool, a double-click or finishing the sketch takes the
+  click back, and leaves no empty undo step. Thanks to otaolafranc for reporting it.
 
 ## 3.1.0
 
